@@ -488,6 +488,24 @@
         .scroll-btn.is-at-edge {
             opacity: 0.42;
         }
+
+        .speed-btn {
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .speed-btn.is-slow {
+            background: var(--accent-gold);
+            color: #1f3d2b;
+            border-color: #ffffff;
+        }
+
+        @media (hover: hover) {
+            .speed-btn.is-slow:hover {
+                background: #d8b35e;
+            }
+        }
     </style>
 </head>
 
@@ -981,8 +999,8 @@
     </div>
     <div class="scroll-sentinel" id="sentinel-bottom" aria-hidden="true"></div>
 
-    <div class="scroll-controls" ro
-    le="region" aria-label="Scroll navigation">
+    <div class="scroll-controls" role="region" aria-label="Scroll and audio controls">
+        <button type="button" class="scroll-btn speed-btn" id="btn-speed" onclick="toggleSpeechRate()" aria-label="สลับความเร็วเสียง (ปกติ / ช้า)" aria-pressed="false" title="สลับความเร็วเสียง: ปกติ (1x) / ช้า (0.7x)">1x</button>
         <button type="button" class="scroll-btn" id="btn-scroll-top" onclick="scrollToTop()" aria-label="เลื่อนขึ้นด้านบนสุด" title="เลื่อนขึ้นด้านบนสุด">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 19V5"></path>
@@ -1030,6 +1048,23 @@
 
         /* TEXT-TO-SPEECH (EN & ZH) */
         let activeSpeakBtn = null;
+        let isSlowSpeech = false;
+        let lastSpoken = null;
+
+        function toggleSpeechRate() {
+            isSlowSpeech = !isSlowSpeech;
+            const speedBtn = document.getElementById('btn-speed');
+            if (speedBtn) {
+                speedBtn.textContent = isSlowSpeech ? '0.7x' : '1x';
+                speedBtn.classList.toggle('is-slow', isSlowSpeech);
+                speedBtn.setAttribute('aria-pressed', String(isSlowSpeech));
+            }
+            if (lastSpoken && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+                const { text, lang, btn } = lastSpoken;
+                stopSpeaking();
+                speakText(text, lang, btn);
+            }
+        }
 
         function stopSpeaking() {
             if ('speechSynthesis' in window) {
@@ -1095,10 +1130,11 @@
 
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = lang === 'en' ? 'en-US' : 'zh-CN';
-            utterance.rate = 0.92;
+            utterance.rate = isSlowSpeech ? 0.65 : 0.95;
             const voice = pickVoice(lang);
             if (voice) utterance.voice = voice;
 
+            lastSpoken = { text, lang, btn };
             activeSpeakBtn = btn;
             btn.classList.add('is-speaking');
 
