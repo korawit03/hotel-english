@@ -1045,11 +1045,41 @@
             if (!('speechSynthesis' in window)) return null;
             const voices = window.speechSynthesis.getVoices();
             if (!voices.length) return null;
-            const exact = langPrefix === 'en' ? 'en-US' : 'zh-CN';
+
+            const matching = voices.filter(v => v.lang.toLowerCase().startsWith(langPrefix));
+            if (!matching.length) return null;
+
+            if (langPrefix === 'en') {
+                const femaleHints = [
+                    'female', 'woman', 'samantha', 'zira', 'aria', 'jenny', 'victoria',
+                    'karen', 'moira', 'tessa', 'fiona', 'serena', 'hazel', 'susan',
+                    'catherine', 'libby', 'sonia', 'natasha', 'ava', 'allison', 'joanna',
+                    'salli', 'kendra', 'kimberly', 'ivy', 'emma', 'amy', 'olivia',
+                    'claire', 'clara', 'kate', 'google us english', 'google uk english female'
+                ];
+                const maleHints = [
+                    'male', 'david', 'mark', 'george', 'daniel', 'alex', 'fred',
+                    'arthur', 'ryan', 'oliver', 'liam', 'guy', 'james', 'richard', 'thomas'
+                ];
+
+                const isFemale = (v) => {
+                    const name = v.name.toLowerCase();
+                    if (maleHints.some(m => name.includes(m)) && !name.includes('female')) return false;
+                    return femaleHints.some(f => name.includes(f));
+                };
+
+                return (
+                    matching.find(v => v.lang.toLowerCase() === 'en-us' && isFemale(v)) ||
+                    matching.find(isFemale) ||
+                    matching.find(v => v.lang.toLowerCase() === 'en-us' && !maleHints.some(m => v.name.toLowerCase().includes(m))) ||
+                    matching.find(v => v.lang.toLowerCase() === 'en-us') ||
+                    matching[0]
+                );
+            }
+
             return (
-                voices.find(v => v.lang.toLowerCase() === exact.toLowerCase()) ||
-                voices.find(v => v.lang.toLowerCase().startsWith(langPrefix)) ||
-                null
+                matching.find(v => v.lang.toLowerCase() === 'zh-cn') ||
+                matching[0]
             );
         }
 
